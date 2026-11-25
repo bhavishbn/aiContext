@@ -1,0 +1,14 @@
+aiContext
+Copyright 2026 aiContext contributors
+
+The implementation is intended to be distributed under the Apache License,
+Version 2.0. See LICENSE for the license text.
+
+Unless a future specification release states otherwise, the `.aic` format
+specification and project documentation are offered under the Creative
+Commons Attribution 4.0 International License (CC BY 4.0):
+https://creativecommons.org/licenses/by/4.0/.
+
+This project is an independent community project. Names of AI coding
+assistants and other products are used only to describe interoperability
+goals; their owners do not endorse this project.
