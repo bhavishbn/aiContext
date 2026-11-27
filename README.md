@@ -2,7 +2,7 @@
 
 **aiContext** is a proposed open, local-first project-memory format for software repositories. A `.aic` file is intended to help developers move between AI coding assistants without repeatedly rebuilding durable project context from the entire codebase.
 
-The project is currently in the **design review stage**. No stable binary format or implementation is published yet. The current proposal is in [AIC_FORMAT_DRAFT.md](AIC_FORMAT_DRAFT.md); treat it as a review draft, not a compatibility guarantee.
+The project is currently in the **experimental core stage**. The implementation target is described in [docs/FORMAT.md](docs/FORMAT.md), but it remains provisional until shared Python/TypeScript conformance vectors are accepted. [AIC_FORMAT_DRAFT.md](AIC_FORMAT_DRAFT.md) records historical design rationale and points to the normative target.
 
 ## Why aiContext
 
@@ -13,9 +13,10 @@ The planned format is binary and typed, with selective section reads, explicit v
 ## Project status
 
 - [x] Initial research and format proposal
-- [ ] Specification review and decisions
-- [ ] Normative v1 format and schemas
-- [ ] Reference implementation and conformance vectors
+- [x] Specification decisions and normative v1.0 target schemas
+- [x] Experimental Python core: deterministic-CBOR subset, container read/write, integrity validation, and basic CLI
+- [x] Experimental generation updates, optimistic generation checks, history, restore, and footer recovery
+- [ ] Shared Python/TypeScript reference implementation and conformance vectors
 - [ ] Repository analyzer and memory update workflow
 - [ ] CLI and SDKs
 - [ ] AIC Explorer
@@ -37,15 +38,49 @@ See [the roadmap](docs/ROADMAP.md) and [open design questions](docs/DESIGN_DECIS
 
 - [AIC_FORMAT_DRAFT.md](AIC_FORMAT_DRAFT.md) — research findings, proposed wire format, memory model, and architecture
 - [docs/FORMAT.md](docs/FORMAT.md) — format specification entry point and current status
+- [pyproject.toml](pyproject.toml) — Python package metadata and optional Zstandard extra
+- [src/aicontext/](src/aicontext/) — experimental Python core and CLI
+- [assets/aicontext-logo.png](assets/aicontext-logo.png) — transparent abstract context mark used in human-reference exports
+- [assets/aicontext-logo.svg](assets/aicontext-logo.svg) — editable vector source for the logo
+- [tests/](tests/) — initial core checks
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — planned system boundaries
 - [docs/ROADMAP.md](docs/ROADMAP.md) — staged development plan
 - [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) — decisions requiring review
 - [CONTRIBUTING.md](CONTRIBUTING.md) — contribution process
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) — community expectations
 
+## Try the experimental CLI
+
+From the repository root in PowerShell:
+
+```powershell
+$env:PYTHONPATH = "src"
+python -m aicontext.cli init sample.aic --name "My Project"
+python -m aicontext.cli put sample.aic 6 '{"tasks":[{"id":"task-1","title":"First task","status":"open"}]}' --expected-generation 1
+python -m aicontext.cli history sample.aic
+python -m aicontext.cli validate sample.aic
+python -m aicontext.cli query sample.aic prompt
+python -m aicontext.cli query sample.aic architecture
+python -m aicontext.cli query sample.aic open-tasks
+python -m aicontext.cli export-md sample.aic
+python -m aicontext.cli task start sample.aic --prompt "Add CSV import" --root .
+python -m aicontext.cli task progress sample.aic 45 --note "Parser and validation are implemented"
+python -m aicontext.cli task show sample.aic
+```
+
+Updates require the expected generation so stale writes fail clearly. Use `python -m aicontext.cli restore sample.aic 1 --expected-generation 2` to restore generation 1 as a new generation. JSON is used only for CLI input/output; `.aic` stores binary CBOR payloads.
+
+`export-md` creates `sample.aic.md`, a human-only reference snapshot. AI coding assistants must not use it to understand or change the codebase; they should read `.aic` through compatible tools and inspect the repository source. People can consult the snapshot when preparing a memory update. The `.aic` file remains authoritative; edits to the Markdown snapshot are not imported.
+
+The v1.0 target schema and wire layout are documented in [docs/FORMAT.md](docs/FORMAT.md). Python is the only reader/writer today; independent TypeScript interoperability and golden files in `conformance/` are still required before the format can be called frozen.
+
+`task start` stores the latest user prompt verbatim, starts it at 0%, and refreshes a path-only project tree in the `.aic` file. `task progress` stores the assistant-reported completion estimate and note; `task show` retrieves the current record. Progress is a milestone estimate, not an automatic measurement. Task history remains available through `.aic` generations. Each assistant or provider adapter must call `task start` and update progress; the `.aic` file cannot observe prompts sent to another application by itself.
+
+`show --type N` and `show --id UUID` use the section index and decode only matching sections. The `query` views read only prompt tracking, architecture, or task memory respectively. They still validate the active header, footer, complete index, bounds, and every indexed record header; payload CRC, digest, decompression, and schema checks run for selected records. Use `validate` or `show` without a filter when a full payload audit is needed.
+
 ## Contributing
 
-Design feedback is welcome, especially on interoperability, section schemas, update recovery, and compatibility. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request. Until v1 is frozen, proposals that affect the byte format should update the design decision record and format draft together.
+Design feedback is welcome, especially on interoperability, section schemas, update recovery, and compatibility. Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening an issue or pull request. Until v1 conformance is frozen, proposals that affect the byte format should update the decision record, normative format page, and implementation together.
 
 ## License
 

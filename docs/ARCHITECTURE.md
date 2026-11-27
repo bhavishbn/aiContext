@@ -1,6 +1,6 @@
 # Planned Architecture
 
-The system is separated into format handling, memory analysis, client APIs, and human review. This is a design target, not an implemented architecture.
+The system is separated into format handling, memory analysis, client APIs, and human review. The Python format core, basic CLI, project file-map snapshot, and prompt-progress record are implemented experimentally; analyzer extraction, SDKs, and Explorer remain planned.
 
 ## Components
 
@@ -12,13 +12,15 @@ Owns byte-level parsing and writing, canonical payload encoding, compression, in
 
 Reads a repository and emits evidence-backed candidate facts. Language and manifest detection may be deterministic; architecture, intent, technical decisions, and task-state extraction may require a local or remote model chosen by the user. Candidates retain provenance and confidence and are not silently treated as verified.
 
+The current `map` command stores a bounded, path-only tree snapshot. `task start` refreshes that snapshot and saves the latest user prompt with a running status at 0%. `task progress` records a reported percentage and note; it is an estimate supplied by the active assistant or adapter. The format cannot observe prompts sent to unrelated assistant applications by itself; each assistant or provider adapter must call task-start and progress operations to keep the record current.
+
 ### Memory query and update API
 
 Offers provider-neutral section listing, scoped search, context retrieval, patch proposals, conflict detection, commit, history, and restore. Patches include their expected base generation and expected section digests.
 
 ### CLI and SDKs
 
-The CLI is the first planned consumer. Python and TypeScript SDKs should share conformance vectors and expose the same semantic operations. AI integrations adapt provider-specific tools to the common API without changing the file format.
+The experimental CLI provides file creation, inspection, validation, updates, history, restore, repository-map refresh, and prompt-progress tracking. Python and TypeScript SDKs should share conformance vectors and expose the same semantic operations. AI integrations adapt provider-specific tools to the common API without changing the file format.
 
 ### AIC Explorer
 

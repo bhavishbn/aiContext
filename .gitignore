@@ -19,6 +19,7 @@ coverage/
 *.aic
 *.aic.tmp
 *.aic.bak
+*.aic.md
 .aic-cache/
 
 # Editors and operating systems

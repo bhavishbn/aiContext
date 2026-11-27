@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title desc">
+  <title id="title">aiContext</title>
+  <desc id="desc">An abstract context frame around a compact memory card, in blue, red, yellow, and green</desc>
+  <g fill="none" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M205 82H150L82 150V205" stroke="#4285F4"/>
+    <path d="M307 82H362L430 150V205" stroke="#EA4335"/>
+    <path d="M430 307V362L362 430H307" stroke="#34A853"/>
+    <path d="M205 430H150L82 362V307" stroke="#FBBC05"/>
+  </g>
+  <rect x="195" y="195" width="122" height="122" rx="28" fill="#FFFFFF" stroke="#202124" stroke-width="10"/>
+  <path d="M226 235h60" stroke="#4285F4" stroke-width="12" stroke-linecap="round"/>
+  <path d="M226 257h42" stroke="#EA4335" stroke-width="12" stroke-linecap="round"/>
+  <path d="M226 279h53" stroke="#34A853" stroke-width="12" stroke-linecap="round"/>
+</svg>

@@ -1,6 +1,6 @@
 # aiContext (`.aic`) Format and Architecture Draft
 
-**Status:** Design draft for review  
+**Status:** Historical design rationale; use [docs/FORMAT.md](docs/FORMAT.md) for normative v1.0 requirements.  
 **Date:** 2026-11-25  
 **Scope:** Format, memory model, compatibility, update semantics, and system architecture. This document does not define an implementation.
 
@@ -35,7 +35,7 @@ The technical distinction should be the memory schema and safe update protocol, 
 - **Core section:** a section type assigned by this specification.
 - **Extension section:** a namespaced section type registered outside the initial core set.
 
-## 4. Container layout (proposed v1)
+## 4. Container layout (v1.0)
 
 All container integers are unsigned little-endian unless explicitly stated otherwise. All offsets are absolute byte offsets from the beginning of the file. Parsers must bounds-check additions and multiplications before seeking or allocating. No padding is significant; reserved bytes and bits must be zero.
 
@@ -54,7 +54,7 @@ All container integers are unsigned little-endian unless explicitly stated other
 └──────────────────────────────┘
 ```
 
-### 4.1 Fixed header
+### 4.1 Fixed header (historical proposal)
 
 | Offset | Bytes | Field | v1 requirement |
 |---:|---:|---|---|
@@ -62,7 +62,7 @@ All container integers are unsigned little-endian unless explicitly stated other
 | 8 | 2 | Major version | `1` |
 | 10 | 2 | Minor version | `0` |
 | 12 | 4 | Header flags | Unknown bits reject; initial value `0` |
-| 16 | 16 | Project UUID | Stable UUID bytes; UUID byte ordering MUST be specified consistently by the implementation profile (proposal: RFC 4122/network byte order) |
+| 16 | 16 | Project UUID | Stable UUID bytes in RFC 4122 network byte order, as fixed by `docs/FORMAT.md` |
 | 32 | 8 | Active generation | Positive integer; generation 1 is first committed view |
 | 40 | 8 | Active index offset | Absolute file offset |
 | 48 | 8 | Active footer offset | Absolute file offset |
@@ -71,27 +71,26 @@ All container integers are unsigned little-endian unless explicitly stated other
 
 The magic distinguishes `.aic` from ordinary text. A valid header does not by itself establish that the referenced generation is valid; the footer, index, and section records must also be checked.
 
-### 4.2 Section record
+### 4.2 Section record (resolved in `docs/FORMAT.md`)
 
-Every section record starts with a 32-byte header, followed immediately by `encoded_payload_length` bytes. A section's decoded payload is exactly one deterministic-CBOR item.
+Every section record starts with a 40-byte header, followed immediately by `encoded_payload_length` bytes. A section's decoded payload is exactly one deterministic-CBOR item.
 
 | Record offset | Bytes | Field | Meaning |
 |---:|---:|---|---|
 | 0 | 4 | Record magic | ASCII `AICS` |
-| 4 | 2 | Record header length | `32` in v1 |
+| 4 | 2 | Record header length | `40` in v1.0 |
 | 6 | 2 | Section type | Core or registered extension type |
 | 8 | 16 | Section ID | Stable UUID; unchanged sections retain the same ID between generations |
 | 24 | 1 | Codec | `0` = none; `1` = Zstandard frame |
 | 25 | 1 | Record flags | Initial value `0`; unknown bits reject |
-| 26 | 4 | Encoded payload length | Exact stored length |
-| 30 | 4 | Decoded payload length | Exact uncompressed length |
-| 34 | 4 | Payload CRC-32C | CRC-32C over encoded payload bytes |
+| 26 | 2 | Reserved | MUST be zero |
+| 28 | 4 | Encoded payload length | Exact stored length |
+| 32 | 4 | Decoded payload length | Exact uncompressed length |
+| 36 | 4 | Payload CRC-32C | CRC-32C over encoded payload bytes |
 
-**Layout correction required before freezing:** the table above sums to 38 bytes, not 32. Therefore the record header size and offsets are intentionally marked as a design issue: the normative draft should use a 40-byte record header with 2 reserved zero bytes at offsets 38–39, or use a compact 32-byte layout by reducing/removing fields. Recommendation: adopt the 40-byte layout for simpler field alignment and future reserved space. No implementation should rely on this draft table until that decision is resolved.
+The 40-byte layout is fixed. Readers MUST reject a different record header length or nonzero reserved bytes.
 
-Suggested corrected 40-byte layout: magic 4, header length 2, type 2, ID 16, codec 1, flags 1, reserved 2, encoded length 4, decoded length 4, payload CRC-32C 4. Offsets are therefore 0, 4, 6, 8, 24, 25, 26, 28, 32, and 36 respectively.
-
-### 4.3 Index payload
+### 4.3 Index payload (resolved in `docs/FORMAT.md`)
 
 The index is one deterministic-CBOR item. It contains:
 
@@ -105,7 +104,7 @@ Each section entry contains section ID, type, record offset, record header lengt
 
 The index is uncompressed in v1 so readers can find and validate it without a decompression dependency. It may be extended using deterministic-CBOR optional keys. Unknown optional keys are ignored; an unknown required feature identifier rejects the generation.
 
-### 4.4 Commit footer
+### 4.4 Commit footer (resolved in `docs/FORMAT.md`)
 
 The footer is a fixed 96-byte structure. Proposed field allocation:
 
@@ -131,28 +130,31 @@ Payloads use RFC 8949 core deterministic encoding with this restricted profile:
 1. One complete CBOR data item per section; trailing bytes are invalid.
 2. Definite-length arrays, maps, byte strings, and text strings only.
 3. Preferred shortest integer and length encodings; deterministic map key ordering.
-4. Core schemas use unsigned integer map keys; text keys are reserved for extension-defined maps.
-5. Text is valid UTF-8. Floating point is discouraged; NaN and infinities are forbidden in core schemas.
-6. Duplicate map keys and unknown required fields are invalid.
-7. Decoders enforce configured limits for nesting, strings, collection counts, decompressed size, and total file size.
+4. Core section payloads use UTF-8 text map keys in `snake_case`. The index uses the integer keys assigned below; these are separate schemas.
+5. Text is valid UTF-8. Floating point, tags, indefinite-length values, NaN, and infinities are forbidden in v1.0.
+6. Duplicate map keys and malformed values are invalid. Unknown optional fields MUST be preserved by writers; fields beginning `x-` are reserved for private extensions.
+7. Decoders MUST enforce the v1.0 limits: 256 MiB per file, 64 MiB per decoded or encoded section, 100,000 sections, nesting depth 64, and one million CBOR items per section.
 
-This yields a binary representation with explicit schemas and compact integer field identifiers; the schema is part of the public specification and conformance tests, not an external private descriptor.
+The payload remains typed binary CBOR; text keys make core fields self-describing. Compression applies independently to each section, so repeated keys compress across generations only when an encoder chooses to rewrite a section.
 
 ### 5.1 Core section types (initial registry proposal)
 
 | Type | Name | Contents |
 |---:|---|---|
-| 1 | Project profile | Name, purpose, repository identity, principal constraints |
-| 2 | Architecture | Components, boundaries, data/control flows, relationships |
-| 3 | Code map | Important file/symbol references and relationships only where useful |
-| 4 | Development state | Milestones, verified progress, blocked areas |
-| 5 | Decisions | Decision, rationale, status, date, superseding decision |
-| 6 | Tasks | State, dependencies, scope, acceptance evidence |
-| 7 | Issues | Known defect, impact, reproduction/reference, status |
-| 8 | History | Supersession and provenance links; not a copy of all source history |
-| 9 | Agent guidance | Portable task guidance, constraints, and confidence/provenance |
+| 1 | Project profile | Required `name`; optional `purpose`, `stage`, `repository_id`, `repository_url`, `primary_language`, `frameworks`, `constraints` |
+| 2 | Architecture | Optional `components`, `relationships`, `databases`, `apis`, `implemented`, `planned`, `source_of_truth` |
+| 3 | Code map | Required `root_name`, `generated_at`, `entries`, `file_count`, `directory_count`, `truncated`, `max_entries`; each entry has `path` and `kind` (`file` or `directory`) |
+| 4 | Development state | Required `status`; optional `milestones`, `next`, `note`, `generation` |
+| 5 | Decisions | Required `decisions` array; each item has `id`, `decision`, `rationale`, `status`, and optional `updated_at`, `supersedes`, `evidence` |
+| 6 | Tasks | Required `tasks` array; each item has `id`, `title`, `status`, and optional `dependencies`, `acceptance_criteria`, `evidence` |
+| 7 | Issues | Required `issues` array; each item has `id`, `title`, `status`, and optional `impact`, `reproduction`, `evidence` |
+| 8 | History | Required `events` array; each item has `kind`, `reference`, and `recorded_at` |
+| 9 | Agent guidance | Required `instructions` array of UTF-8 strings |
+| 10 | Prompt tracking | Required `prompt`, `status`, `progress_percent`, `progress_note`, `started_at`, `updated_at`, `completed_at` |
 
-Extensions use a registered vendor or community namespace and must define their own schema/version and behavior when unknown. A registry policy remains to be selected (IANA, project-maintained registry, or both).
+Core section maps MUST contain only the keys defined for their section, except that unknown `x-` keys MUST be preserved and ignored by readers that do not understand them. Section types 1 through 10 are assigned by this specification. Type 0 is invalid. Types 11 through 1023 are reserved. Extension section types use 1024 through 65535 and are assigned in the project-maintained public registry; an unknown extension section MUST be skipped and preserved byte-for-byte.
+
+The writer uses section type 3 for a bounded path-only file map and section type 10 for the latest prompt tracker. A task start replaces the current prompt record and refreshes the path map in one generation; earlier prompt states remain in prior generations. Progress is explicitly reported by the active assistant or integration and is an estimate, not a model-token or elapsed-time measurement. Prompt text is user content and MUST remain local unless the user explicitly exports or shares the file.
 
 ### 5.2 Memory fact envelope
 
@@ -284,16 +286,18 @@ Before v1 is declared stable, publish:
 
 Do not claim lossless preservation of arbitrary logical memory unless round-trip tests prove it. The codec is lossless; analyzer extraction itself is necessarily selective and may omit information.
 
-## 14. Open decisions for review
+## 14. Historical questions and current status
 
-1. Adopt the corrected **40-byte record header** or redesign it to a genuinely 32-byte layout. The earlier 32-byte proposal was arithmetically inconsistent; this draft recommends 40 bytes.
-2. Keep one `.aic` file as the initial format, with external backups handled by normal filesystem/Git tools, or define a snapshot/backup package now.
-3. Select the extension registry owner and namespace rules.
-4. Decide whether UUIDs use RFC 4122 byte order as proposed or RFC 9562 terminology/examples for current UUID guidance.
-5. Decide whether signatures/encryption are explicitly out of v1 scope or whether a future-proof slot is needed.
-6. Define exact CBOR core schemas and query semantics after agreeing on the container model.
-7. Benchmark Zstandard settings and whether a minimum size threshold is required for compression.
-8. Decide whether human approval is a core API policy or left to clients; the proposal makes the core expose proposals and leaves approval policy to the caller.
+The initial design questions have been resolved in [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md) and specified normatively in [docs/FORMAT.md](docs/FORMAT.md). Remaining release work is implementation and interoperability work, not open wire-format design:
+
+1. Publish golden conformance files and expected decoded values for each core type.
+2. Build an independent TypeScript reader and require it to pass the same files as Python.
+3. Implement indexed selective reads so callers decode only requested sections.
+4. Honor `.gitignore`, detect stale project maps, and provide prompt redaction/removal controls.
+5. Benchmark compression and context usefulness across varied repositories and tasks; fuzz malformed inputs.
+6. Finish Python and TypeScript SDKs, provider adapters, then AIC Explorer against the stable semantic API.
+
+The container/schema decisions are frozen for the v1.0 interoperability target. If conformance review finds a substantive flaw, record it as an explicit version change rather than silently changing this target.
 
 ## 15. Sources
 
