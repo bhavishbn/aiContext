@@ -49,12 +49,13 @@
 - `src/aicontext/handoff.py`
 - `src/aicontext/schema.py`
 - `src/aicontext/tracking.py`
+- `tests/test_cli_init.py`
 - `tests/test_core.py`
 - `tests/test_handoff.py`
 
 ## Remembered project context
 
-- Source: `.aic` generation 28
+- Source: `.aic` generation 37
 - Treat these notes as remembered context; verify relevant claims in current source.
 - [Remembered; verify] Python binary container parser and writer
 - [Remembered; verify] strict deterministic CBOR subset
@@ -65,7 +66,7 @@
 - [Remembered; verify] AIC Explorer
 - [Remembered; verify] Development state: experimental
 - [Remembered; verify] Next: complete format review and conformance vectors
-- [Remembered; verify] Current task (completed, 100%): **Design and implement aiContext as the most useful portable project handoff for AI coding agents.** The goal is not to write documentation for human readers. The goal is to let an AI entering an unfamiliar repository understand it quickly, make a correct change, and verify that change without wasting time or relying on stale assumptions. First inspect the current repository and `aiContext.aic`; verify existing behavior in source before proposing changes. Treat `.aic` as project memory, not unquestionable truth. Do not rely on generated Markdown snapshots as implementation context. Follow t...
+- [Remembered; verify] Current task (completed, 100%): if any one type this comand on their terminal.. then it should create sho what we have to do for that
 
 ## Authority, exclusions, and safe workflow
 

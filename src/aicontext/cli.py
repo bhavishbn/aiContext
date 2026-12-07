@@ -6,6 +6,7 @@ import argparse
 import json
 import re
 import sys
+import tomllib
 import uuid
 from pathlib import Path
 
@@ -24,7 +25,7 @@ from . import (
     restore_file,
     update_file,
 )
-from .tracking import get_task_status, refresh_file_map, start_task, update_task_progress
+from .tracking import build_file_map, get_task_status, refresh_file_map, start_task, update_task_progress
 from .handoff import write_handoff
 
 
@@ -34,6 +35,50 @@ def _json_default(value: object) -> object:
     if isinstance(value, bytes):
         return value.hex()
     raise TypeError(f"cannot render {type(value).__name__}")
+
+
+def _detect_project(root: Path) -> tuple[str, str | None, str | None]:
+    """Read common manifests for a project name, short purpose, and language."""
+    def description(value: object) -> str | None:
+        return value if isinstance(value, str) and value.strip() else None
+
+    pyproject = root / "pyproject.toml"
+    if pyproject.is_file():
+        try:
+            project = tomllib.loads(pyproject.read_text(encoding="utf-8")).get("project", {})
+            if project.get("name"):
+                return str(project["name"]), description(project.get("description")), "Python"
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError, AttributeError):
+            pass
+    package_json = root / "package.json"
+    if package_json.is_file():
+        try:
+            project = json.loads(package_json.read_text(encoding="utf-8"))
+            if project.get("name"):
+                return str(project["name"]), description(project.get("description")), "JavaScript/TypeScript"
+        except (OSError, UnicodeError, json.JSONDecodeError, AttributeError):
+            pass
+    cargo = root / "Cargo.toml"
+    if cargo.is_file():
+        try:
+            project = tomllib.loads(cargo.read_text(encoding="utf-8")).get("package", {})
+            if project.get("name"):
+                return str(project["name"]), description(project.get("description")), "Rust"
+        except (OSError, UnicodeError, tomllib.TOMLDecodeError, AttributeError):
+            pass
+    go_mod = root / "go.mod"
+    if go_mod.is_file():
+        try:
+            match = re.search(r"(?m)^\s*module\s+([^\s]+)", go_mod.read_text(encoding="utf-8"))
+            if match:
+                return match.group(1).rstrip("/").split("/")[-1], None, "Go"
+        except (OSError, UnicodeError):
+            pass
+    return root.name or "project", None, None
+
+
+def _project_stem(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip(".-_").lower() or "project"
 
 
 def _markdown_snapshot(path: str, output: str | None) -> Path:
@@ -81,12 +126,14 @@ def _markdown_snapshot(path: str, output: str | None) -> Path:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="aic", description="Inspect experimental aiContext files")
+    parser = argparse.ArgumentParser(prog="aic", description="Create and inspect experimental aiContext files")
     commands = parser.add_subparsers(dest="command", required=True)
-    init_parser = commands.add_parser("init", help="create a new empty .aic file")
-    init_parser.add_argument("path")
+    init_parser = commands.add_parser("init", help="create a project-named .aic memory file")
+    init_parser.add_argument("path", nargs="?", help="optional output path; omit for automatic project naming")
+    init_parser.add_argument("--root", default=".", help="project directory used when path is omitted")
     init_parser.add_argument("--project-id", type=uuid.UUID)
-    init_parser.add_argument("--name", help="optional project name profile")
+    init_parser.add_argument("--name", help="override the detected project name")
+    init_parser.add_argument("--max-entries", type=int, default=10_000)
     show_parser = commands.add_parser("show", help="show metadata and section contents")
     show_parser.add_argument("path")
     show_parser.add_argument("--type", type=int, help="only show the selected section type")
@@ -145,17 +192,45 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     try:
         if args.command == "init":
-            sections = ()
-            if args.name:
+            if args.path is None:
+                root = Path(args.root).resolve()
+                if not root.is_dir():
+                    raise AICFormatError(f"project root is not a directory: {root}")
+                detected_name, purpose, language = _detect_project(root)
+                project_name = args.name or detected_name
+                existing = sorted((item for item in root.glob("*.aic") if item.is_file()),
+                                  key=lambda item: item.name.casefold())
+                if len(existing) == 1:
+                    current = open_file(existing[0])
+                    print(json.dumps({"path": str(current.path), "project_id": str(current.project_id),
+                                      "generation": current.generation, "existing": True}))
+                    return 0
+                if len(existing) > 1:
+                    raise AICFormatError("multiple .aic files already exist; specify an output path")
+                target = root / f"{_project_stem(project_name)}.aic"
+                profile = {"name": project_name}
+                if purpose:
+                    profile["purpose"] = purpose
+                if language:
+                    profile["primary_language"] = language
+                sections = [
+                    Section(uuid.uuid4(), SectionType.PROJECT_PROFILE, profile),
+                    Section(uuid.uuid4(), SectionType.CODE_MAP,
+                            build_file_map(root, max_entries=args.max_entries)),
+                ]
+            else:
+                target = Path(args.path)
+                if target.exists():
+                    raise AICFormatError(f"{target} already exists; refusing to overwrite")
                 sections = (
-                    Section(
-                        uuid.uuid4(),
-                        SectionType.PROJECT_PROFILE,
-                        {"name": args.name},
-                    ),
+                    (Section(uuid.uuid4(), SectionType.PROJECT_PROFILE, {"name": args.name}),)
+                    if args.name else ()
                 )
-            result = create_file(args.path, sections, project_id=args.project_id)
-            print(json.dumps({"path": str(result.path), "project_id": str(result.project_id), "generation": result.generation}))
+            if target.exists():
+                raise AICFormatError(f"{target} already exists; refusing to overwrite")
+            result = create_file(target, sections, project_id=args.project_id)
+            print(json.dumps({"path": str(result.path), "project_id": str(result.project_id),
+                              "generation": result.generation, "existing": False}))
             return 0
         if args.command == "put":
             section = Section(args.id or uuid.uuid4(), args.type, json.loads(args.json_value))

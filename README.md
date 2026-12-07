@@ -92,6 +92,16 @@ PYTHONPATH=src python -m aicontext.cli handoff --root .
 
 Use `--aic path/to/project.aic` for a non-default memory path, `--output path/AI_CONTEXT.md` for another output location, or `--exclude 'pattern'` to add an ignore pattern. Existing output without aiContext markers is preserved, with the generated handoff appended; subsequent refreshes replace only the marked region. See [the handoff guide](docs/AI_HANDOFF.md) for its evidence and safety model.
 
+## Initialize project memory
+
+From a project root, run:
+
+```sh
+aic init
+```
+
+The CLI detects the project name from `pyproject.toml`, `package.json`, `Cargo.toml`, or `go.mod`, then falls back to the directory name. It creates `<project-name>.aic` with a project profile and current repository file map. If one `.aic` already exists, it reports that file without replacing it. To choose the memory path yourself, use `aic init path/to/project.aic --name "Project Name"`.
+
 `task start` stores the latest user prompt verbatim, starts it at 0%, and refreshes a path-only project tree in the `.aic` file. `task progress` stores the assistant-reported completion estimate and note; `task show` retrieves the current record. Progress is a milestone estimate, not an automatic measurement. Task history remains available through `.aic` generations. Each assistant or provider adapter must call `task start` and update progress; the `.aic` file cannot observe prompts sent to another application by itself.
 
 `show --type N` and `show --id UUID` use the section index and decode only matching sections. The `query` views read only prompt tracking, architecture, or task memory respectively. They still validate the active header, footer, complete index, bounds, and every indexed record header; payload CRC, digest, decompression, and schema checks run for selected records. Use `validate` or `show` without a filter when a full payload audit is needed.
