@@ -1,0 +1,40 @@
+name: Bug report
+description: Report a reproducible problem in aiContext.
+title: "[Bug]: "
+body:
+  - type: markdown
+    attributes:
+      value: Please remove private project data and secrets before submitting. Do not attach `.aic` files that contain private prompts or memory.
+  - type: input
+    id: version
+    attributes:
+      label: aiContext version or commit
+      placeholder: 0.1.0 or commit hash
+    validations:
+      required: true
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      placeholder: 3.12
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include the command and a small sanitized input when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+    validations:
+      required: true

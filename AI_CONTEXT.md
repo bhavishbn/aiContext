@@ -20,8 +20,8 @@
 
 ## Build, run, and verify
 
-- CLI: `aic` (entry point `aicontext.cli:main`; evidence `pyproject.toml:30`).
-- Tests: run `python -m pip install -e ".[test]"`, then `python -m pytest` (test configuration: `pyproject.toml:40`).
+- CLI: `aic` (entry point `aicontext.cli:main`; evidence `pyproject.toml:34`).
+- Tests: run `python -m pip install -e ".[test]"`, then `python -m pytest` (test configuration: `pyproject.toml:45`).
 - Install this checkout: `python -m pip install -e .` (build backend declared in `pyproject.toml:1`).
 
 ## Code map
@@ -29,12 +29,18 @@
 - `.gitignore`
 - `AGENTS.md`
 - `AIC_FORMAT_DRAFT.md`
+- `CHANGELOG.md`
 - `CODE_OF_CONDUCT.md`
 - `CONTRIBUTING.md`
 - `LICENSE`
 - `NOTICE`
 - `pyproject.toml`
 - `README.md`
+- `SECURITY.md`
+- `.github/PULL_REQUEST_TEMPLATE.md`
+- `.github/ISSUE_TEMPLATE/bug_report.yml`
+- `.github/ISSUE_TEMPLATE/feature_request.yml`
+- `.github/workflows/ci.yml`
 - `assets/aicontext-logo.png`
 - `assets/aicontext-logo.svg`
 - `docs/AI_HANDOFF.md`
@@ -55,7 +61,7 @@
 
 ## Remembered project context
 
-- Source: `.aic` generation 37
+- Source: `.aic` generation 55
 - Treat these notes as remembered context; verify relevant claims in current source.
 - [Remembered; verify] Python binary container parser and writer
 - [Remembered; verify] strict deterministic CBOR subset
@@ -66,7 +72,7 @@
 - [Remembered; verify] AIC Explorer
 - [Remembered; verify] Development state: experimental
 - [Remembered; verify] Next: complete format review and conformance vectors
-- [Remembered; verify] Current task (completed, 100%): if any one type this comand on their terminal.. then it should create sho what we have to do for that
+- [Remembered; verify] Current task (completed, 100%): It isn’t ready to be a widely installable tool yet. it should be
 
 ## Authority, exclusions, and safe workflow
 
