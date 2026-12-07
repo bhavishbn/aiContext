@@ -21,6 +21,7 @@ from .format import (
     update_file,
 )
 from .tracking import build_file_map, get_task_status, refresh_file_map, start_task, update_task_progress
+from .handoff import render_handoff, write_handoff
 
 __all__ = [
     "AICFile",
@@ -32,6 +33,7 @@ __all__ = [
     "build_file_map",
     "get_task_status",
     "history",
+    "render_handoff",
     "open_file",
     "open_index",
     "read_architecture",
@@ -43,6 +45,7 @@ __all__ = [
     "update_file",
     "start_task",
     "update_task_progress",
+    "write_handoff",
 ]
 
 __version__ = "0.1.0"

@@ -25,6 +25,7 @@ from . import (
     update_file,
 )
 from .tracking import get_task_status, refresh_file_map, start_task, update_task_progress
+from .handoff import write_handoff
 
 
 def _json_default(value: object) -> object:
@@ -119,6 +120,12 @@ def main(argv: list[str] | None = None) -> int:
     map_parser.add_argument("path", help="project .aic file")
     map_parser.add_argument("--root", help="repository root; defaults to the .aic file's folder")
     map_parser.add_argument("--max-entries", type=int, default=10_000)
+    handoff_parser = commands.add_parser("handoff", help="generate or refresh an AI project handoff")
+    handoff_parser.add_argument("--root", default=".", help="repository root (default: current directory)")
+    handoff_parser.add_argument("--output", default="AI_CONTEXT.md", help="output path relative to root")
+    handoff_parser.add_argument("--aic", help="memory file; defaults to <root>/aiContext.aic")
+    handoff_parser.add_argument("--exclude", action="append", default=[], metavar="PATTERN",
+                                help="additional ignore glob; repeat to add patterns")
     task_parser = commands.add_parser("task", help="track the latest prompt and its progress")
     task_commands = task_parser.add_subparsers(dest="task_command", required=True)
     task_start_parser = task_commands.add_parser("start", help="store a prompt and refresh the project map")
@@ -183,6 +190,12 @@ def main(argv: list[str] | None = None) -> int:
                     }
                 )
             )
+            return 0
+        if args.command == "handoff":
+            target, changed = write_handoff(
+                args.root, output=args.output, aic_path=args.aic, excludes=args.exclude
+            )
+            print(json.dumps({"path": str(target), "changed": changed}))
             return 0
         if args.command == "task":
             if args.task_command == "start":

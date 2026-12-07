@@ -74,6 +74,24 @@ Updates require the expected generation so stale writes fail clearly. Use `pytho
 
 The v1.0 target schema and wire layout are documented in [docs/FORMAT.md](docs/FORMAT.md). Python is the only reader/writer today; independent TypeScript interoperability and golden files in `conformance/` are still required before the format can be called frozen.
 
+## Generate an AI project handoff
+
+`aic handoff` creates or refreshes `AI_CONTEXT.md`, a concise repository guide intended for AI coding agents. It combines paths and commands verified from the current checkout with `.aic` notes labeled as remembered context. It warns about paths missing from the stored map, honors `.gitignore`, `.aicontextignore`, and repeated `--exclude` patterns, omits common secret files, and preserves text outside its generated markers.
+
+From an installed checkout, run:
+
+```sh
+aic handoff --root .
+```
+
+Or from a source checkout without installing the package:
+
+```sh
+PYTHONPATH=src python -m aicontext.cli handoff --root .
+```
+
+Use `--aic path/to/project.aic` for a non-default memory path, `--output path/AI_CONTEXT.md` for another output location, or `--exclude 'pattern'` to add an ignore pattern. Existing output without aiContext markers is preserved, with the generated handoff appended; subsequent refreshes replace only the marked region. See [the handoff guide](docs/AI_HANDOFF.md) for its evidence and safety model.
+
 `task start` stores the latest user prompt verbatim, starts it at 0%, and refreshes a path-only project tree in the `.aic` file. `task progress` stores the assistant-reported completion estimate and note; `task show` retrieves the current record. Progress is a milestone estimate, not an automatic measurement. Task history remains available through `.aic` generations. Each assistant or provider adapter must call `task start` and update progress; the `.aic` file cannot observe prompts sent to another application by itself.
 
 `show --type N` and `show --id UUID` use the section index and decode only matching sections. The `query` views read only prompt tracking, architecture, or task memory respectively. They still validate the active header, footer, complete index, bounds, and every indexed record header; payload CRC, digest, decompression, and schema checks run for selected records. Use `validate` or `show` without a filter when a full payload audit is needed.
