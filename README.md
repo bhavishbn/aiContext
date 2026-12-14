@@ -60,9 +60,9 @@ See [the roadmap](docs/ROADMAP.md) and [open design questions](docs/DESIGN_DECIS
 
 ## Try the experimental CLI
 
-### Install from the public Git repository
+### Install from the Git repository with pipx
 
-Once this repository is public, users with `pipx` installed can install the CLI directly from GitHub:
+If you already have `pipx` installed, you can install the CLI directly from GitHub:
 
 ```sh
 pipx install git+https://github.com/bhavishbn/aiContext.git
@@ -70,6 +70,19 @@ aicontext init
 ```
 
 `aicontext` is the project-branded command. `aic` is a shorter alias. This installs the checked-out project rather than the unrelated package currently registered on PyPI as `aicontext`. A PyPI release needs a distinct package name first.
+
+If PowerShell says `pipx` is not recognized, use a project virtual environment instead. From the
+other project's root on Windows:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install git+https://github.com/bhavishbn/aiContext.git
+.\.venv\Scripts\aicontext.exe init
+```
+
+These commands do not require activating the virtual environment or installing `pipx`. The
+`aicontext init` command creates a `.aic` file in the current project. To use the shorter command,
+replace `aicontext.exe` with `aic.exe`.
 
 ### Install from a checkout
 
