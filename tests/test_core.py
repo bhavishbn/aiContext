@@ -99,7 +99,10 @@ def test_unknown_extension_section_is_preserved(tmp_path) -> None:
 
 def test_core_schema_rejects_invalid_payload_on_write(tmp_path) -> None:
     with pytest.raises(AICFormatError, match="missing required field"):
-        create_file(tmp_path / "invalid.aic", [Section(uuid.uuid4(), SectionType.PROJECT_PROFILE, {0: "legacy"})])
+        create_file(
+            tmp_path / "invalid.aic",
+            [Section(uuid.uuid4(), SectionType.PROJECT_PROFILE, {"legacy": "value"})],
+        )
 
 
 def test_selective_reader_decodes_only_requested_section(tmp_path, monkeypatch) -> None:
