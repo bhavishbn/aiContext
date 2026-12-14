@@ -126,6 +126,37 @@ Updates require the expected generation so stale writes fail clearly. Use `pytho
 
 The v1.0 target schema and wire layout are documented in [docs/FORMAT.md](docs/FORMAT.md). Python is the only reader/writer today; independent TypeScript interoperability and golden files in `conformance/` are still required before the format can be called frozen.
 
+### Use `.aic` from another Python project
+
+Install this repository into the virtual environment used by the other project. Do not install
+`aicontext` by name from PyPI; that name currently belongs to an unrelated package.
+
+In PowerShell, from the other project's root:
+
+```powershell
+python -m pip install -e "C:\path\to\aiContext"
+aic init
+```
+
+Replace the path with the location of this repository. On macOS or Linux, use the equivalent
+checkout path, for example `python -m pip install -e /path/to/aiContext`. Run the install command
+after activating the other project's virtual environment. `aic init` creates a `.aic` file in the
+other project; its filename is based on the detected project name.
+
+The other Python project can read that file through the installed package:
+
+```python
+from aicontext import SectionType, open_file
+
+memory = open_file("my-project.aic")
+for section in memory.get_sections(SectionType.PROJECT_PROFILE):
+    print(section.value)
+```
+
+The `PYTHONPATH=src` instructions above are for running from this repository's checkout; they do
+not locate the package when run unchanged from a different project. Non-Python SDKs and automatic
+assistant integrations are not available yet.
+
 ## Generate an AI project handoff
 
 `aic handoff` creates or refreshes `AI_CONTEXT.md`, a concise repository guide intended for AI coding agents. It combines paths and commands verified from the current checkout with `.aic` notes labeled as remembered context. It warns about paths missing from the stored map, honors `.gitignore`, `.aicontextignore`, and repeated `--exclude` patterns, omits common secret files, and preserves text outside its generated markers.
